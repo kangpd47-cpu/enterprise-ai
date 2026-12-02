@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0E6B5C">
 <meta name="robots" content="noindex">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}[hidden]{display:none!important}img{max-width:100%}</style>
-<script src="config.js?v=20261123a"></script>
-<script src="api.js?v=20261123a"></script>
+<script src="config.js?v=20261202a"></script>
+<script src="api.js?v=20261202a"></script>
 <title>판촉물 관리대장</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -432,7 +432,10 @@ svg text{fill:var(--muted);font-family:var(--f-num);font-size:11px}
 
   function renderSelects(sm){
     ['#outItem'].forEach(sel=>{ const el=$(sel); const v=el.value;
-      el.innerHTML = items.length ? '<option value="">품목 선택</option>'+sortedItems().map(i=>{ const s=sm[i.id]; return `<option value="${esc(i.id)}">${esc(i.code?i.code+' · ':'')}${esc(i.name)} (재고 ${fmt(s.in-s.out)})</option>`; }).join('') : '<option value="">먼저 입고 관리에서 입고를 등록하세요</option>';
+      // 재고가 0인 품목은 출고 품목 목록에서 뺌
+      const avail=sortedItems().filter(i=>{ const s=sm[i.id]||{in:0,out:0}; return s.in-s.out>0; });
+      el.innerHTML = avail.length ? '<option value="">품목 선택</option>'+avail.map(i=>{ const s=sm[i.id]; return `<option value="${esc(i.id)}">${esc(i.code?i.code+' · ':'')}${esc(i.name)} (재고 ${fmt(s.in-s.out)})</option>`; }).join('')
+        : `<option value="">${items.length?'출고할 수 있는 재고가 없습니다':'먼저 입고 관리에서 입고를 등록하세요'}</option>`;
       el.value=v; });
     updateOutStock();
   }
@@ -650,7 +653,7 @@ svg text{fill:var(--muted);font-family:var(--f-num);font-size:11px}
   function openOutEdit(id){
     const t=txns.find(x=>x.id===id); if(!t) return;
     const sm=stockMap();
-    const opts=sortedItems().map(i=>`<option value="${esc(i.id)}"${i.id===t.itemId?' selected':''}>${esc(i.name)}</option>`).join('');
+    const opts=sortedItems().filter(i=>{ const s=sm[i.id]||{in:0,out:0}; return i.id===t.itemId || s.in-s.out>0; }).map(i=>`<option value="${esc(i.id)}"${i.id===t.itemId?' selected':''}>${esc(i.name)}</option>`).join('');
     const kindOpts=[...$('#outKind').options].map(o=>`<option${o.value===t.kind?' selected':''}>${esc(o.value)}</option>`).join('');
     const people=[...$('#outPerson').options].map(o=>o.value).filter(Boolean); if(t.person&&!people.includes(t.person)) people.push(t.person);
     const personOpts='<option value="">선택</option>'+people.map(p=>`<option${p===t.person?' selected':''}>${esc(p)}</option>`).join('');
