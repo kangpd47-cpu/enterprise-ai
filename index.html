@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0E6B5C">
 <meta name="robots" content="noindex">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}[hidden]{display:none!important}img{max-width:100%}</style>
-<script src="config.js?v=20261202a"></script>
-<script src="api.js?v=20261202a"></script>
+<script src="config.js?v=20261214a"></script>
+<script src="api.js?v=20261214a"></script>
 <title>판촉물 관리대장</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -425,7 +425,9 @@ svg text{fill:var(--muted);font-family:var(--f-num);font-size:11px}
     return sortedItems().filter(i=>latest[i.id]).map(i=>{ const t=latest[i.id];
       return {id:i.id, name:i.name, price:(t.price!=null&&t.price!=='')?+t.price:(+i.price||0), components:t.components||i.components||'', note:t.memo||i.note||''}; }); }
   function renderStock(sm){
-    const rows=stockView();
+    // 재고 없는 품목은 목록 아래로 (나머지는 이름순 유지)
+    const curOf=r=>{ const x=sm[r.id]||{in:0,out:0}; return x.in-x.out; };
+    const rows=stockView().sort((a,b)=>(curOf(a)>0?0:1)-(curOf(b)>0?0:1));
     $('#stockBody').innerHTML = rows.length ? rows.map(r=>{ const s=sm[r.id]||{in:0,out:0}; const cur=s.in-s.out; return `<tr><td class="wrap"><strong>${esc(r.name)}</strong></td><td class="n">${fmt(r.price)}</td><td class="n">${cur>0?`<strong>${fmt(cur)}</strong>`:'<span class="pill zero">재고 없음</span>'}</td><td class="wrap" style="white-space:pre-line;min-width:160px">${esc(r.components)}</td><td class="wrap" style="white-space:pre-line">${esc(r.note)}</td></tr>`; }).join('')
       : `<tr><td colspan="5"><div class="empty">${(itemsLoaded&&txnsLoaded)?'<strong>아직 입고된 판촉물이 없습니다</strong><a href="#inbound">입고 관리</a>에서 입고를 등록하면 여기에 표시됩니다.':'불러오는 중…'}</div></td></tr>`;
   }
